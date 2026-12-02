@@ -394,6 +394,9 @@ const applyRange = () => {
   // CRM is read from the tracking sheet and follows the selected date range.
   bindText("effectiveLeads", formatNumber(curCrm.effectiveLeads));
   bindText("qualifiedLeads", formatNumber(curCrm.qualifiedLeads));
+  const meetingsAvailable = report.sync?.crm?.status === "live";
+  bindText("meetingsScheduled", meetingsAvailable ? formatNumber(sumMetric(curCrmRows, "meetingsScheduled")) : "--");
+  bindText("meetingsHeld", meetingsAvailable ? formatNumber(sumMetric(curCrmRows, "meetingsHeld")) : "--");
   bindText("effectiveLeadCost", curCrm.effectiveLeads ? `${formatCurrency(curTotals.spend / curCrm.effectiveLeads)} por efetivo` : "Sem efetivos");
   bindText("qualifiedLeadCost", curCrm.qualifiedLeads ? `${formatCurrency(curTotals.spend / curCrm.qualifiedLeads)} por qualificado` : "Sem qualificados");
   bindText("costPerEffectiveLead", curCrm.effectiveLeads ? formatCurrency(curTotals.spend / curCrm.effectiveLeads) : "Sem efetivos");

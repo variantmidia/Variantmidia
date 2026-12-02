@@ -15,6 +15,8 @@ type CrmDailyRow = {
   qualified: number;
   effectiveTotal: number;
   converted: number;
+  meetingsScheduled: number;
+  meetingsHeld: number;
 };
 
 const getSheetsAccessToken = async () => {
@@ -83,6 +85,8 @@ const syncCrmFromSheets = async () => {
     qualified: 0,
     effectiveTotal: 0,
     converted: 0,
+    meetingsScheduled: 0,
+    meetingsHeld: 0,
   };
 
   const seen = new Set<string>();
@@ -93,7 +97,8 @@ const syncCrmFromSheets = async () => {
     if (seen.has(identity)) continue;
     seen.add(identity);
     const effective = String(row[14] || "").trim().toUpperCase() === "TRUE";
-    const qualified = String(row[15] || "").trim().toUpperCase() === "TRUE";
+    const qualified = String(row[15] || "").trim().toUpperCase() === "TRUE"
+      || String(row[12] || "").trim().toLowerCase() === "leads qualificados";
     const converted = String(row[16] || "").trim().toUpperCase() === "TRUE";
     const current = getRow(date);
     current.totalLeads += 1;
@@ -110,15 +115,22 @@ const syncCrmFromSheets = async () => {
     const date = dateFromBR(row[0]);
     const effective = Number(String(row[1] || "").replace(",", ".")) || 0;
     const qualified = Number(String(row[2] || "").replace(",", ".")) || 0;
-    if (!date || (!effective && !qualified) || daily.has(date)) continue;
-    daily.set(date, {
-      date,
-      totalLeads: Math.max(effective, qualified),
-      effectiveOnly: Math.max(0, effective - qualified),
-      qualified,
-      effectiveTotal: effective,
-      converted: Number(String(row[5] || "").replace(",", ".")) || 0,
-    });
+    if (!date) continue;
+    const scheduled = Number(row[3]) || 0;
+    const held = Number(row[4]) || 0;
+    const tracked = daily.get(date);
+    if (!tracked && !effective && !qualified && !scheduled && !held) continue;
+    const current = tracked || getRow(date);
+    if (!tracked) {
+      current.totalLeads = Math.max(effective, qualified);
+      current.effectiveOnly = Math.max(0, effective - qualified);
+      current.qualified = qualified;
+      current.effectiveTotal = Math.max(effective, qualified);
+      current.converted = Number(String(row[5] || "").replace(",", ".")) || 0;
+    }
+    current.meetingsScheduled += scheduled;
+    current.meetingsHeld += held;
+    daily.set(date, current);
   }
 
   const dailyRows = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
